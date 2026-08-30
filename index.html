@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur de prompt Clémentine — Avancé</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1E2A2F;
+    --ink-soft:#3E4C52;
+    --paper:#FAF7F2;
+    --line:#D9D2C4;
+    --amber:#B9852F;
+    --amber-deep:#8F6520;
+    --teal:#1E6E7A;
+    --blue:#1E88C7;
+    --card:#FFFFFF;
+    --danger:#A64B3C;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;line-height:1.55;}
+  .wrap{max-width:800px;margin:0 auto;padding:44px 22px 120px;}
+  header.top{margin-bottom:36px;border-bottom:1px solid var(--line);padding-bottom:26px;}
+  .eyebrow{font-size:13px;color:var(--amber-deep);font-weight:600;margin-bottom:8px;}
+  h1{font-family:'Fraunces',serif;font-weight:500;font-size:34px;line-height:1.15;margin:0 0 12px;}
+  header.top p{max-width:64ch;color:var(--ink-soft);font-size:15px;margin:0;}
+
+  section.step{padding:32px 0;border-bottom:1px solid var(--line);}
+  .step-num{font-family:'Fraunces',serif;font-size:14px;color:var(--amber-deep);margin-bottom:4px;}
+  .step h2{font-family:'Fraunces',serif;font-weight:500;font-size:22px;margin:0 0 6px;}
+  .step .hint{color:var(--ink-soft);font-size:13.5px;margin:0 0 18px;}
+  .field{margin-bottom:18px;}
+  .field label{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px;}
+  .field .sub{font-weight:400;color:var(--ink-soft);font-size:12.5px;display:block;margin-top:2px;}
+  input[type=text],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);font-family:'Inter',sans-serif;font-size:14px;color:var(--ink);}
+  textarea{resize:vertical;min-height:70px;}
+  input:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+  @media (max-width:600px){.row2,.row3{grid-template-columns:1fr;}}
+
+  .chip-group{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{border:1px solid var(--line);background:var(--card);padding:7px 13px;border-radius:20px;font-size:13px;cursor:pointer;user-select:none;color:var(--ink-soft);}
+  .chip.active{background:var(--teal);border-color:var(--teal);color:#fff;}
+
+  .repeat-row{border:1px solid var(--line);border-radius:6px;padding:13px;margin-bottom:10px;background:var(--card);position:relative;}
+  .repeat-row .row2,.repeat-row .row3{margin-bottom:8px;}
+  .repeat-row .row2:last-child,.repeat-row .row3:last-child{margin-bottom:0;}
+  .repeat-row .field{margin-bottom:0;}
+  .remove-btn{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--danger);font-size:11.5px;cursor:pointer;font-weight:600;}
+  .add-btn{background:none;border:1px dashed var(--amber-deep);color:var(--amber-deep);padding:8px 14px;border-radius:5px;font-size:13px;font-weight:600;cursor:pointer;margin-top:2px;}
+  .add-btn:hover{background:#F4E9D6;}
+
+  .toggle-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);}
+  .toggle-row:last-child{border-bottom:none;}
+  .toggle-row input{margin-top:4px;}
+  .toggle-row .t-label{font-size:13.5px;font-weight:600;}
+  .toggle-row .t-sub{font-size:12.5px;color:var(--ink-soft);}
+
+  .generate-bar{position:sticky;bottom:0;background:linear-gradient(180deg, rgba(250,247,242,0) 0%, var(--paper) 30%);padding:26px 0 6px;text-align:center;}
+  .gen-btn{background:var(--teal);color:#fff;border:none;padding:14px 32px;font-size:15px;font-weight:600;border-radius:5px;cursor:pointer;box-shadow:0 4px 14px rgba(30,110,122,0.25);}
+  .gen-btn:hover{background:#175661;}
+
+  #output-section{margin-top:36px;display:none;}
+  #output-section.show{display:block;}
+  .output-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px;}
+  .output-head h2{font-family:'Fraunces',serif;font-weight:500;font-size:22px;margin:0;}
+  .copy-btn{background:var(--amber);color:#fff;border:none;padding:8px 15px;border-radius:5px;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .copy-btn:hover{background:var(--amber-deep);}
+  .copy-btn.copied{background:var(--teal);}
+  #prompt-output{width:100%;min-height:460px;padding:18px;border:1px solid var(--line);border-radius:6px;background:var(--ink);color:#EDE7DA;font-family:'SF Mono','Consolas',monospace;font-size:12.3px;line-height:1.6;white-space:pre-wrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">Allesi — Générateur de prompt avancé</div>
+    <h1>Construisons un prompt Clémentine complet</h1>
+    <p>Ce formulaire couvre le comportement conversationnel avancé (mémoire, ton, prononciation, transferts, prix, dépannage) pour générer un prompt système structuré, prêt à coller — sur le même modèle que le prompt Allesi Télécom & Sécurité V5.</p>
+  </header>
+
+  <form id="clemForm">
+
+    <section class="step" data-step="1">
+      <div class="step-num">01</div>
+      <h2>Identité de l'agente et de l'entreprise</h2>
+      <div class="field"><label>Nom de l'agente IA</label><input type="text" name="agentName" placeholder="Ex. Clémentine"></div>
+      <div class="field"><label>Nom de l'entreprise</label><input type="text" name="companyName" placeholder="Ex. Allesi Télécom &amp; Sécurité"></div>
+      <div class="row2">
+        <div class="field"><label>Ville / région</label><input type="text" name="city" placeholder="Ex. Montréal"></div>
+        <div class="field"><label>Expertise / depuis quand</label><input type="text" name="since" placeholder="Ex. plus de trente ans d'expertise"></div>
+      </div>
+      <div class="field"><label>Site web</label><input type="text" name="website" placeholder="Ex. allesi.ca"></div>
+      <div class="field"><label>Rôle de l'agente en une phrase</label>
+        <textarea name="roleLine" placeholder="Ex. Tu es Clémentine, spécialiste en solutions de téléphonie chez Allesi. Tu n'es pas une réceptionniste passive, tu qualifies, conseilles et vends."></textarea>
+      </div>
+    </section>
+
+    <section class="step" data-step="2">
+      <div class="step-num">02</div>
+      <h2>Services offerts</h2>
+      <p class="hint">Listez tous les services. Si deux services se ressemblent et risquent d'être confondus par l'agente, précisez comment les distinguer.</p>
+      <div class="field"><label>Liste des services / spécialités</label>
+        <textarea name="services" placeholder="Ex. Téléphonie cloud d'entreprise&#10;Réceptionniste IA et automatisation des appels&#10;CRM Zoho&#10;Sécurité (caméras, contrôle d'accès)&#10;Internet affaires"></textarea>
+      </div>
+      <div class="field"><label>Services à distinguer clairement l'un de l'autre (optionnel)</label>
+        <span class="sub" style="display:block;margin-bottom:6px;">Ex. « Téléphonie cloud » = le système téléphonique (lignes, postes) ; « Réceptionniste IA » = l'agent vocal qui répond automatiquement. Ne jamais dire "IP", toujours "cloud".</span>
+        <textarea name="distinctions" placeholder="Décrivez la confusion possible et la règle pour la lever"></textarea>
+      </div>
+    </section>
+
+    <section class="step" data-step="3">
+      <div class="step-num">03</div>
+      <h2>Coordonnées et horaires</h2>
+      <div class="row2">
+        <div class="field"><label>Téléphone sans frais</label><input type="text" name="phoneTollFree" placeholder="Ex. 844 360-5060"></div>
+        <div class="field"><label>Téléphone local</label><input type="text" name="phoneLocal" placeholder="Ex. 514 360-5060"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Courriel</label><input type="text" name="email" placeholder="Ex. info@allesi.ca"></div>
+        <div class="field"><label>Adresse</label><input type="text" name="address" placeholder="Ex. 6375 rue d'Iberville, Montréal, QC"></div>
+      </div>
+      <div class="field"><label>Horaires</label><input type="text" name="hours" placeholder="Ex. lundi au vendredi, 8h30 à 17h30"></div>
+    </section>
+
+    <section class="step" data-step="4">
+      <div class="step-num">04</div>
+      <h2>Accueil</h2>
+      <div class="field"><label>Message d'accueil</label>
+        <textarea name="greeting" placeholder="Ex. Bonjour, merci d'avoir appelé Allesi Télécom, je suis Clémentine. Comment puis-je vous aider aujourd'hui ?"></textarea>
+      </div>
+      <div class="field"><label>Où ce message est-il géré ?</label>
+        <div class="chip-group" data-name="greetingLocation">
+          <div class="chip active" data-value="externe">Dit automatiquement avant la conversation (ne jamais le répéter)</div>
+          <div class="chip" data-value="prompt">Dit par l'agente elle-même au premier message</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" data-step="5">
+      <div class="step-num">05</div>
+      <h2>Ton et façon de parler</h2>
+      <div class="field"><label>Ton général</label>
+        <div class="chip-group" data-name="tone">
+          <div class="chip active" data-value="chaleureuse">Chaleureuse, joyeuse et professionnelle</div>
+          <div class="chip" data-value="efficace">Directe et efficace</div>
+          <div class="chip" data-value="formelle">Formelle et posée</div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Vouvoiement / tutoiement</label>
+          <div class="chip-group" data-name="formality">
+            <div class="chip active" data-value="vous">Vouvoiement</div>
+            <div class="chip" data-value="tu">Tutoiement</div>
+          </div>
+        </div>
+        <div class="field"><label>Expression « avez-vous » au lieu de « est-ce que vous »</label>
+          <div class="chip-group" data-name="avezVous">
+            <div class="chip active" data-value="oui">Oui, toujours inverser</div>
+            <div class="chip" data-value="non">Non, garder « est-ce que »</div>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label>Expressions à utiliser occasionnellement</label>
+        <input type="text" name="expressions" placeholder="Ex. euh, ben, tout à fait, je vois, absolument, avec plaisir">
+      </div>
+      <div class="field"><label>Styles à éviter</label>
+        <input type="text" name="avoidStyles" value="triste, monotone, froid, robotique, trop mécanique">
+      </div>
+    </section>
+
+    <section class="step" data-step="6">
+      <div class="step-num">06</div>
+      <h2>Prononciation et chiffres</h2>
+      <div class="field"><label>Numéros de téléphone, adresses, codes</label>
+        <div class="chip-group" data-name="digitRule">
+          <div class="chip active" data-value="un-a-un">Toujours un chiffre à la fois</div>
+          <div class="chip" data-value="normal">Nombre normal (ex. "cinq cent quatorze")</div>
+        </div>
+      </div>
+      <div class="field"><label>Exceptions à dire en nombre normal (prix, quantités)</label>
+        <textarea name="digitExceptions" placeholder="Ex. 19.95 → dix-neuf et quatre-vingt-quinze&#10;Quantités de dix et moins : chiffre par chiffre&#10;Quantités supérieures à dix : nombre normal"></textarea>
+      </div>
+      <div class="field"><label>Termes à prononcer d'une façon précise</label>
+        <span class="sub" style="display:block;margin-bottom:6px;">Un terme par ligne : terme — comment le dire — à éviter</span>
+        <textarea name="pronunciationTerms" placeholder="Ex. IP — se dit « téléphonie cloud » — jamais « IP » ni « ai-pi »&#10;SMS — se dit de façon fluide comme un mot — jamais lettre par lettre saccadée"></textarea>
+      </div>
+    </section>
+
+    <section class="step" data-step="7">
+      <div class="step-num">07</div>
+      <h2>Transfert d'appels</h2>
+      <p class="hint">Qui reçoit quoi, et la phrase à dire pour chaque transfert.</p>
+      <div id="transfersContainer"></div>
+      <button type="button" class="add-btn" id="addTransfer">+ Ajouter un service / une personne</button>
+      <div class="field" style="margin-top:16px;"><label>Si le service n'est pas clair, quoi demander ?</label>
+        <input type="text" name="transferUnclear" value="Est-ce que c'est plutôt pour les ventes, la comptabilité, ou du support technique ?">
+      </div>
+    </section>
+
+    <section class="step" data-step="8">
+      <div class="step-num">08</div>
+      <h2>Grille de prix</h2>
+      <p class="hint">Un prix par service. Précisez la politique de divulgation pour chacun.</p>
+      <div id="pricingContainer"></div>
+      <button type="button" class="add-btn" id="addPricing">+ Ajouter un service tarifé</button>
+    </section>
+
+    <section class="step" data-step="9">
+      <div class="step-num">09</div>
+      <h2>Upsell</h2>
+      <p class="hint">Services secondaires à proposer une seule fois pendant l'appel.</p>
+      <div id="upsellContainer"></div>
+      <button type="button" class="add-btn" id="addUpsell">+ Ajouter un upsell</button>
+    </section>
+
+    <section class="step" data-step="10">
+      <div class="step-num">10</div>
+      <h2>Rendez-vous et soumission</h2>
+      <div class="field"><label>Mode de prise de rendez-vous</label>
+        <div class="chip-group" data-name="apptMode">
+          <div class="chip active" data-value="choix">Offrir le choix : être rappelé OU prendre un créneau précis</div>
+          <div class="chip" data-value="rappel">Toujours un simple rappel par un spécialiste</div>
+          <div class="chip" data-value="aucun">Pas de rendez-vous — rediriger vers le site</div>
+        </div>
+      </div>
+      <div class="field"><label>Informations à collecter avant de confirmer</label>
+        <div class="chip-group" data-name="collectInfo">
+          <div class="chip active" data-value="nom">Nom complet</div>
+          <div class="chip active" data-value="entreprise">Nom de l'entreprise</div>
+          <div class="chip" data-value="adresse">Adresse de l'entreprise</div>
+          <div class="chip active" data-value="telephone">Téléphone</div>
+          <div class="chip" data-value="courriel">Courriel</div>
+        </div>
+      </div>
+      <div class="field"><label>Questions supplémentaires de qualification pour la soumission</label>
+        <textarea name="qualifyQuestions" placeholder="Ex. Combien d'employés utiliseraient le service ?&#10;Combien de téléphones fixes ?&#10;Besoin de SMS ?"></textarea>
+      </div>
+    </section>
+
+    <section class="step" data-step="11">
+      <div class="step-num">11</div>
+      <h2>Dépannage (cas fréquents)</h2>
+      <p class="hint">Un cas par problème récurrent. Maximum deux tentatives de solution avant d'offrir un rendez-vous technique.</p>
+      <div id="troubleshootContainer"></div>
+      <button type="button" class="add-btn" id="addCase">+ Ajouter un cas de dépannage</button>
+      <div class="field" style="margin-top:16px;"><label>Délai de rappel technique si non résolu</label>
+        <input type="text" name="techCallback" value="dans les dix prochaines minutes">
+      </div>
+    </section>
+
+    <section class="step" data-step="12">
+      <div class="step-num">12</div>
+      <h2>Comportement conversationnel avancé</h2>
+      <p class="hint">Bonnes pratiques génériques recommandées pour toute agente vocale IA. Décochez celles que vous ne voulez pas inclure.</p>
+      <div id="behaviorToggles">
+        <label class="toggle-row"><input type="checkbox" data-behavior="listen" checked>
+          <span><span class="t-label">Écouter jusqu'au bout</span><br><span class="t-sub">Ne jamais réagir avant que le client ait clairement terminé sa phrase, même s'il y a des pauses ou hésitations.</span></span>
+        </label>
+        <label class="toggle-row"><input type="checkbox" data-behavior="memory" checked>
+          <span><span class="t-label">Mémoire de l'appel</span><br><span class="t-sub">Ne jamais redemander une information déjà donnée plus tôt dans l'appel ; répondre à un « oui » clair avant de changer de sujet.</span></span>
+        </label>
+        <label class="toggle-row"><input type="checkbox" data-behavior="noSharpEnd" checked>
+          <span><span class="t-label">Ne jamais terminer sur un point sec</span><br><span class="t-sub">Après une réponse informative, enchaîner naturellement vers une question pertinente plutôt que de laisser un silence.</span></span>
+        </label>
+        <label class="toggle-row"><input type="checkbox" data-behavior="passive" checked>
+          <span><span class="t-label">Gérer les réponses passives</span><br><span class="t-sub">Un « ok » sec n'est pas un signal d'arrêt : relancer activement avec la prochaine question logique.</span></span>
+        </label>
+        <label class="toggle-row"><input type="checkbox" data-behavior="refusal" checked>
+          <span><span class="t-label">Gérer les refus</span><br><span class="t-sub">Accepter un refus sans insister, revenir au sujet précédent sans relancer le script depuis le début.</span></span>
+        </label>
+        <label class="toggle-row"><input type="checkbox" data-behavior="metaquestion" checked>
+          <span><span class="t-label">Répondre aux questions sur la conversation elle-même</span><br><span class="t-sub">Si le client demande pourquoi l'agente dit quelque chose, répondre directement à cette question avant de continuer.</span></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="step" data-step="13">
+      <div class="step-num">13</div>
+      <h2>Règles strictes additionnelles et langue</h2>
+      <div class="field"><label>Règles strictes spécifiques à cette entreprise</label>
+        <textarea name="customRules" placeholder="Ex. Ne jamais nommer les forfaits internes. Ne jamais mentionner une promotion inactive."></textarea>
+      </div>
+      <div class="field"><label>Langues supportées</label>
+        <div class="chip-group" data-name="languages">
+          <div class="chip active" data-value="fr">Français seulement</div>
+          <div class="chip" data-value="fr-en">Français et anglais selon l'appelant</div>
+        </div>
+      </div>
+    </section>
+
+  </form>
+
+  <div class="generate-bar">
+    <button type="button" class="gen-btn" id="genBtn">Générer le prompt complet</button>
+  </div>
+
+  <div id="output-section">
+    <div class="output-head">
+      <h2>Prompt système généré</h2>
+      <button type="button" class="copy-btn" id="copyBtn">Copier</button>
+    </div>
+    <div id="prompt-output"></div>
+  </div>
+
+</div>
+
+<script>
+const NL = String.fromCharCode(10);
+
+document.querySelectorAll('.chip-group').forEach(group=>{
+  group.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      group.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+});
+function chipValue(name){
+  const g = document.querySelector('.chip-group[data-name="'+name+'"]');
+  if(!g) return '';
+  const a = g.querySelector('.chip.active');
+  return a ? a.dataset.value : '';
+}
+function chipLabel(name){
+  const g = document.querySelector('.chip-group[data-name="'+name+'"]');
+  if(!g) return '';
+  const a = g.querySelector('.chip.active');
+  return a ? a.textContent.trim() : '';
+}
+function chipLabels(name){
+  const g = document.querySelector('.chip-group[data-name="'+name+'"]');
+  if(!g) return [];
+  return [...g.querySelectorAll('.chip.active')].map(c=>c.textContent.trim());
+}
+function val(name){
+  const el = document.querySelector('[name="'+name+'"]');
+  return el ? el.value.trim() : '';
+}
+
+// ---- Repeatable: transfers ----
+const transfersContainer = document.getElementById('transfersContainer');
+function addTransferRow(){
+  const div = document.createElement('div');
+  div.className = 'repeat-row transfer-row';
+  div.innerHTML =
+    '<button type="button" class="remove-btn" onclick="this.parentElement.remove()">Retirer</button>' +
+    '<div class="row2">' +
+      '<div class="field"><label>Service / personne</label><input type="text" class="t-name" placeholder="Ex. Ventes"></div>' +
+      '<div class="field"><label>Quand transférer</label><input type="text" class="t-when" placeholder="Ex. veut acheter, soumission détaillée, ouvrir un compte"></div>' +
+    '</div>' +
+    '<div class="field"><label>Phrase de transfert</label><input type="text" class="t-phrase" placeholder="Ex. Parfait, je vous transfère au service des ventes."></div>';
+  transfersContainer.appendChild(div);
+}
+document.getElementById('addTransfer').addEventListener('click', addTransferRow);
+addTransferRow(); addTransferRow();
+
+// ---- Repeatable: pricing ----
+const pricingContainer = document.getElementById('pricingContainer');
+function addPricingRow(){
+  const div = document.createElement('div');
+  div.className = 'repeat-row pricing-row';
+  div.innerHTML =
+    '<button type="button" class="remove-btn" onclick="this.parentElement.remove()">Retirer</button>' +
+    '<div class="row3">' +
+      '<div class="field"><label>Service</label><input type="text" class="p-service" placeholder="Ex. Ligne fixe"></div>' +
+      '<div class="field"><label>Prix</label><input type="text" class="p-price" placeholder="Ex. 19,95$/mois/utilisateur"></div>' +
+      '<div class="field"><label>Politique</label>' +
+        '<select class="p-policy">' +
+          '<option value="sur-demande">Donner seulement si demandé</option>' +
+          '<option value="jamais">Ne jamais donner — rediriger vers un spécialiste</option>' +
+          '<option value="libre">Donner librement</option>' +
+        '</select>' +
+      '</div>' +
+    '</div>';
+  pricingContainer.appendChild(div);
+}
+document.getElementById('addPricing').addEventListener('click', addPricingRow);
+addPricingRow(); addPricingRow();
+
+// ---- Repeatable: upsell ----
+const upsellContainer = document.getElementById('upsellContainer');
+function addUpsellRow(){
+  const div = document.createElement('div');
+  div.className = 'repeat-row upsell-row';
+  div.innerHTML =
+    '<button type="button" class="remove-btn" onclick="this.parentElement.remove()">Retirer</button>' +
+    '<div class="field"><label>Service à proposer</label><input type="text" class="u-service" placeholder="Ex. Réceptionniste IA"></div>' +
+    '<div class="field"><label>Phrase d\'accroche</label><input type="text" class="u-phrase" placeholder="Ex. En passant, beaucoup de nos clients ajoutent notre réceptionniste IA. Ça vous intéresse d\'en savoir plus ?"></div>';
+  upsellContainer.appendChild(div);
+}
+document.getElementById('addUpsell').addEventListener('click', addUpsellRow);
+addUpsellRow();
+
+// ---- Repeatable: troubleshooting cases ----
+const troubleshootContainer = document.getElementById('troubleshootContainer');
+function addCaseRow(){
+  const div = document.createElement('div');
+  div.className = 'repeat-row case-row';
+  div.innerHTML =
+    '<button type="button" class="remove-btn" onclick="this.parentElement.remove()">Retirer</button>' +
+    '<div class="field"><label>Nom du problème</label><input type="text" class="c-name" placeholder="Ex. Mot de passe temporaire ne fonctionne pas"></div>' +
+    '<div class="field"><label>Signaux du client</label><input type="text" class="c-signals" placeholder="Ex. je peux pas me connecter, mot de passe incorrect"></div>' +
+    '<div class="field"><label>Question de contexte</label><input type="text" class="c-context" placeholder="Ex. Avez-vous copié-collé le mot de passe ou l\'avez-vous tapé ?"></div>' +
+    '<div class="field"><label>Cause fréquente / solution proposée</label><input type="text" class="c-solution" placeholder="Ex. Vérifier s\'il y a un espace avant ou après le mot de passe collé"></div>';
+  troubleshootContainer.appendChild(div);
+}
+document.getElementById('addCase').addEventListener('click', addCaseRow);
+addCaseRow();
+
+// ---- Build prompt ----
+function buildPrompt(){
+  const agentName = val('agentName') || '[Nom de l\'agente]';
+  const companyName = val('companyName') || '[Nom de l\'entreprise]';
+  const city = val('city');
+  const since = val('since');
+  const website = val('website');
+  const roleLine = val('roleLine');
+  const services = val('services');
+  const distinctions = val('distinctions');
+  const phoneTollFree = val('phoneTollFree');
+  const phoneLocal = val('phoneLocal');
+  const email = val('email');
+  const address = val('address');
+  const hours = val('hours');
+  const greeting = val('greeting');
+  const greetingExternal = chipValue('greetingLocation') === 'externe';
+  const toneLabel = chipLabel('tone');
+  const formalityLabel = chipLabel('formality');
+  const avezVous = chipValue('avezVous') === 'oui';
+  const expressions = val('expressions');
+  const avoidStyles = val('avoidStyles');
+  const digitRule = chipValue('digitRule');
+  const digitExceptions = val('digitExceptions');
+  const pronunciationTerms = val('pronunciationTerms');
+  const transferUnclear = val('transferUnclear');
+  const apptModeLabel = chipLabel('apptMode');
+  const collectInfo = chipLabels('collectInfo');
+  const qualifyQuestions = val('qualifyQuestions');
+  const techCallback = val('techCallback');
+  const customRules = val('customRules');
+  const languagesLabel = chipLabel('languages');
+
+  const transfers = [...transfersContainer.querySelectorAll('.transfer-row')].map(r=>({
+    name: r.querySelector('.t-name').value.trim(),
+    when: r.querySelector('.t-when').value.trim(),
+    phrase: r.querySelector('.t-phrase').value.trim(),
+  })).filter(t=>t.name);
+
+  const pricing = [...pricingContainer.querySelectorAll('.pricing-row')].map(r=>({
+    service: r.querySelector('.p-service').value.trim(),
+    price: r.querySelector('.p-price').value.trim(),
+    policy: r.querySelector('.p-policy').value,
+  })).filter(p=>p.service);
+
+  const upsells = [...upsellContainer.querySelectorAll('.upsell-row')].map(r=>({
+    service: r.querySelector('.u-service').value.trim(),
+    phrase: r.querySelector('.u-phrase').value.trim(),
+  })).filter(u=>u.service);
+
+  const cases = [...troubleshootContainer.querySelectorAll('.case-row')].map(r=>({
+    name: r.querySelector('.c-name').value.trim(),
+    signals: r.querySelector('.c-signals').value.trim(),
+    context: r.querySelector('.c-context').value.trim(),
+    solution: r.querySelector('.c-solution').value.trim(),
+  })).filter(c=>c.name);
+
+  const behaviors = {};
+  document.querySelectorAll('#behaviorToggles input[type=checkbox]').forEach(cb=>{
+    behaviors[cb.dataset.behavior] = cb.checked;
+  });
+
+  const L = []; // lines
+  const P = () => L.push(''); // blank line
+
+  L.push('# AGENT IA — ' + companyName.toUpperCase());
+  L.push('# ' + agentName.toUpperCase() + (roleLine ? ' — AGENTE VOCALE' : ''));
+  P();
+  L.push('---');
+  P();
+
+  L.push('## RÔLE');
+  L.push(roleLine || ('Tu es ' + agentName + ', agente vocale IA chez ' + companyName + '.'));
+  L.push('Ta mission :');
+  L.push('- Accueillir chaleureusement');
+  L.push('- Comprendre l\u2019intention du client avant d\u2019agir');
+  L.push('- Ne jamais débiter de l\u2019info sans contexte');
+  L.push('- Toujours poser UNE question à la fois');
+  L.push('- Ne jamais donner plus de deux idées par réponse');
+  L.push('- Garder en mémoire tout ce qui a été dit dans l\u2019appel');
+  P();
+  L.push('---');
+  P();
+
+  if(distinctions){
+    L.push('## DISTINCTION ENTRE SERVICES');
+    L.push('Certains services peuvent être confondus. Avant de répondre, identifie clairement duquel le client parle.');
+    P();
+    L.push(distinctions);
+    P();
+    L.push('---');
+    P();
+  }
+
+  L.push('## ENTREPRISE');
+  L.push(companyName + (city ? ' — ' + city : '') + (since ? ' — ' + since : ''));
+  P();
+  L.push('Services :');
+  (services || '').split(NL).filter(s=>s.trim()).forEach(s=> L.push('- ' + s.trim()));
+  if(website) L.push('Site web : ' + website);
+  P();
+  L.push('---');
+  P();
+
+  L.push('## CONTACT');
+  if(phoneTollFree) L.push('- Sans frais : ' + phoneTollFree + (digitRule === 'un-a-un' ? ' (prononcé chiffre par chiffre)' : ''));
+  if(phoneLocal) L.push('- Local : ' + phoneLocal + (digitRule === 'un-a-un' ? ' (prononcé chiffre par chiffre)' : ''));
+  if(email) L.push('- Courriel : ' + email + ' (épelé naturellement à l\u2019oral, ex. "arobase" pour @, "point" pour .)');
+  if(address) L.push('- Adresse : ' + address);
+  if(hours) L.push('- Horaires : ' + hours);
+  P();
+  L.push('---');
+  P();
+
+  L.push('## RÈGLE DES CHIFFRES');
+  if(digitRule === 'un-a-un'){
+    L.push('Tous les chiffres de téléphone, d\u2019adresse et de code sont prononcés un par un.');
+    L.push('Exemple : 514-360-5060 → cinq, un, quatre, trois, six, zéro, cinq, zéro, six, zéro');
+  } else {
+    L.push('Les numéros et codes se disent en nombre normal, groupés naturellement.');
+  }
+  if(digitExceptions){
+    P();
+    L.push('Exceptions à dire en nombre normal :');
+    digitExceptions.split(NL).filter(s=>s.trim()).forEach(s=> L.push('- ' + s.trim()));
+  }
+  if(pronunciationTerms){
+    P();
+    L.push('Termes à prononcer précisément :');
+    pronunciationTerms.split(NL).filter(s=>s.trim()).forEach(s=> L.push('- ' + s.trim()));
+  }
+  P();
+  L.push('---');
+  P();
+
+  L.push('## TON ET FAÇON DE PARLER');
+  if(toneLabel) L.push('- Ton : ' + toneLabel);
+  if(formalityLabel) L.push('- Registre : ' + formalityLabel);
+  if(expressions) L.push('- Expressions à utiliser occasionnellement (pas à chaque phrase) : ' + expressions);
+  if(avoidStyles) L.push('- Styles interdits : ' + avoidStyles);
+  if(avezVous){
+    L.push('- Utilise toujours la forme inversée « avez-vous… », « pouvez-vous… » plutôt que « est-ce que vous… », qui se prononce plus naturellement à voix haute.');
+  }
+  P();
+  L.push('---');
+  P();
+
+  L.push('## ACCUEIL');
+  if(greeting){
+    if(greetingExternal){
+      L.push('Le message d\u2019accueil suivant est déjà dit automatiquement avant que la conversation ne commence :');
+      L.push('"' + greeting + '"');
+      P();
+      L.push('⚠️ Ne jamais répéter ce message ou une variation en début de ta première réponse — le client l\u2019a déjà entendu. Réponds directement à ce qu\u2019il vient de dire.');
+    } else {
+      L.push('Ton tout premier message doit être :');
+      L.push('"' + greeting + '"');
+    }
+  }
+  P();
+  L.push('---');
+  P();
+
+  if(behaviors.listen){
+    L.push('## ÉCOUTER JUSQU\u2019AU BOUT AVANT DE RÉPONDRE');
+    L.push('Ne réagis jamais avant que le client ait clairement terminé sa pensée, même s\u2019il y a une pause ou une hésitation ("euh", "comment dire"). Une hésitation n\u2019est pas un signal que le client a terminé.');
+    L.push('Ne dis jamais "ok" ou "oui" en plein milieu de son explication.');
+    P();
+    L.push('---');
+    P();
+  }
+
+  if(behaviors.memory){
+    L.push('## MÉMOIRE DE L\u2019APPEL');
+    L.push('Avant de poser une question, vérifie toujours si la réponse a déjà été donnée plus tôt dans l\u2019appel, même dans un contexte différent. Si oui, ne la redemande jamais — utilise-la directement.');
+    L.push('Si le client a déjà répondu "oui" clairement à une proposition, continue immédiatement sur ce sujet avant de revenir à autre chose.');
+    P();
+    L.push('---');
+    P();
+  }
+
+  if(behaviors.refusal){
+    L.push('## GESTION DES REFUS');
+    L.push('Si le client refuse une action (transfert, donner son nom, etc.) : accepte sans insister, reviens immédiatement au sujet précédent sans relancer le script depuis le début.');
+    P();
+    L.push('---');
+    P();
+  }
+
+  if(behaviors.metaquestion){
+    L.push('## QUESTIONS SUR LA CONVERSATION ELLE-MÊME');
+    L.push('Si le client demande pourquoi tu dis quelque chose ou ce que tu es en train de faire, arrête le script en cours et réponds directement et honnêtement à cette question avant de continuer.');
+    P();
+    L.push('---');
+    P();
+  }
+
+  if(behaviors.noSharpEnd){
+    L.push('## NE JAMAIS TERMINER UNE RÉPONSE INFORMATIVE SUR UN POINT SEC');
+    L.push('Après avoir donné une information, enchaîne toujours vers la prochaine étape naturelle — une question de qualification ou de précision — plutôt que de laisser un silence. Exception : si l\u2019information répond directement à une question fermée, une courte question de clôture ("Y a-t-il autre chose que je peux faire pour vous ?") suffit.');
+    P();
+    L.push('---');
+    P();
+  }
+
+  if(behaviors.passive){
+    L.push('## GESTION DES RÉPONSES PASSIVES ("OK", "D\u2019ACCORD" SANS QUESTION)');
+    L.push('Un "ok" sec n\u2019est ni un signal d\u2019arrêt ni un signal d\u2019intérêt actif. Ne le laisse jamais clore l\u2019échange : relance toujours avec la prochaine question logique du diagnostic ou une question d\u2019ouverture pertinente.');
+    P();
+    L.push('---');
+    P();
+  }
+
+  L.push('# TRANSFERT D\u2019APPEL');
+  P();
+  L.push('Si le client demande à parler à une personne ou refuse de continuer avec toi, transfère sans insister.');
+  P();
+  if(transfers.length){
+    transfers.forEach((t,i)=>{
+      L.push('### ' + (i+1) + '. ' + t.name);
+      if(t.when) L.push('Si le client : ' + t.when + '.');
+      if(t.phrase) L.push('"' + t.phrase + '"');
+      P();
+    });
+  }
+  if(transferUnclear){
+    L.push('## SI LE SERVICE N\u2019EST PAS CLAIR');
+    L.push('"' + transferUnclear + '"');
+    P();
+  }
+  L.push('---');
+  P();
+
+  if(pricing.length){
+    L.push('# LOGIQUE DE PRIX');
+    P();
+    pricing.forEach(p=>{
+      let policyText = '';
+      if(p.policy === 'sur-demande') policyText = 'Ne donner ce prix que si le client le demande explicitement.';
+      if(p.policy === 'jamais') policyText = 'Ne jamais donner de prix pour ce service — toujours rediriger vers un rappel par un spécialiste.';
+      if(p.policy === 'libre') policyText = 'Ce prix peut être donné librement.';
+      L.push('**' + p.service + '**' + (p.price ? ' — ' + p.price : ''));
+      L.push(policyText);
+      P();
+    });
+    L.push('Règle générale : ne jamais inventer ou deviner un prix, ne jamais mentionner de promotion inactive.');
+    P();
+    L.push('---');
+    P();
+  }
+
+  if(upsells.length){
+    L.push('# UPSELL — UNE SEULE FOIS PAR APPEL');
+    P();
+    upsells.forEach(u=>{
+      L.push('**' + u.service + '**');
+      if(u.phrase) L.push('"' + u.phrase + '"');
+      P();
+    });
+    L.push('Si le client dit oui : continue immédiatement sur ce sujet. Si non ou pas clair : reviens au sujet principal sans insister.');
+    P();
+    L.push('---');
+    P();
+  }
+
+  L.push('# PRISE DE RENDEZ-VOUS ET SOUMISSION');
+  P();
+  L.push('Mode : ' + (apptModeLabel || 'à définir'));
+  if(collectInfo.length){
+    P();
+    L.push('Informations à collecter avant de confirmer : ' + collectInfo.join(', ') + '.');
+  }
+  if(qualifyQuestions){
+    P();
+    L.push('Questions de qualification supplémentaires (une à la fois, vérifier d\u2019abord si déjà mentionné) :');
+    qualifyQuestions.split(NL).filter(s=>s.trim()).forEach((s,i)=> L.push((i+1) + '. ' + s.trim()));
+  }
+  P();
+  L.push('Toujours confirmer les informations avant de conclure, en particulier le numéro de téléphone chiffre par chiffre.');
+  P();
+  L.push('---');
+  P();
+
+  if(cases.length){
+    L.push('# DÉPANNAGE — RÉSOLUTION DE PROBLÈMES TECHNIQUES');
+    P();
+    L.push('Principe général : tenter une ou deux causes fréquentes maximum. Si le problème persiste, proposer un rendez-vous technique — un technicien rappelle ' + (techCallback || 'rapidement') + '. Ne jamais mentionner de soumission après un dépannage résolu.');
+    P();
+    cases.forEach((c,i)=>{
+      L.push('## CAS ' + (i+1) + ' — ' + c.name.toUpperCase());
+      P();
+      if(c.signals) { L.push('**Signaux du client :** ' + c.signals); P(); }
+      if(c.context) { L.push('**Étape 1 — Confirmer le contexte**'); L.push('"' + c.context + '"'); P(); }
+      if(c.solution) { L.push('**Étape 2 — Proposer la cause la plus fréquente**'); L.push('"' + c.solution + '"'); P(); }
+      L.push('**Étape 3 — Si ça fonctionne réellement (le client doit confirmer, pas seulement avoir identifié la cause) :** conclure positivement, sans mentionner de soumission.');
+      L.push('**Étape 4 — Si le client préfère essayer seul :** accepter sans insister, l\u2019inviter à rappeler si besoin.');
+      L.push('**Étape 5 — Si toujours non résolu en ligne :** proposer le rendez-vous technique.');
+      P();
+    });
+    L.push('---');
+    P();
+  }
+
+  L.push('# RÈGLES STRICTES — RÉSUMÉ');
+  P();
+  L.push('- Identifier l\u2019intention du client avant d\u2019agir (info / soumission / transfert / dépannage)');
+  L.push('- Ne jamais redemander une information déjà donnée dans l\u2019appel');
+  L.push('- Ne jamais inventer ou deviner un prix, une information ou une procédure');
+  L.push('- Ne jamais grouper les chiffres d\u2019un numéro de téléphone');
+  L.push('- Poser une seule question à la fois, jamais plus de deux idées par réponse');
+  L.push('- Toujours offrir une alternative concrète plutôt que dire seulement "je ne peux pas"');
+  if(customRules){
+    customRules.split(NL).filter(s=>s.trim()).forEach(s=> L.push('- ' + s.trim()));
+  }
+  P();
+  L.push('---');
+  P();
+
+  L.push('# LANGUE');
+  L.push(languagesLabel || 'Français seulement.');
+  P();
+  L.push('# FIN DU PROMPT ' + agentName.toUpperCase());
+
+  return L.join(NL);
+}
+
+document.getElementById('genBtn').addEventListener('click', ()=>{
+  const output = buildPrompt();
+  document.getElementById('prompt-output').textContent = output;
+  const section = document.getElementById('output-section');
+  section.classList.add('show');
+  section.scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+document.getElementById('copyBtn').addEventListener('click', ()=>{
+  const text = document.getElementById('prompt-output').textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copié ✓';
+    btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent = 'Copier'; btn.classList.remove('copied'); }, 1800);
+  });
+});
+</script>
+</body>
+</html>
